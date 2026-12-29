@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study tracker wireframe</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #222; background: #fff; display: flex; min-height: 100vh; }
+  [hidden] { display: none !important; }
+  nav { width: 200px; flex: none; padding: 24px 16px; background: #f1f1f1; border-right: 1px solid #999; }
+  nav strong { display: block; margin-bottom: 16px; }
+  nav button { display: block; width: 100%; text-align: left; margin-bottom: 8px; border-color: transparent; background: none; }
+  nav button[aria-current] { background: #fff; border-color: #555; font-weight: 600; }
+  main { flex: 1; min-width: 0; max-width: 860px; padding: 24px 32px 48px; }
+  h1 { font-size: 26px; margin: 0 0 20px; }
+  h2 { font-size: 18px; margin: 32px 0 12px; }
+  button, input, select { font: inherit; color: inherit; padding: 8px 12px; border: 1px solid #777; border-radius: 4px; background: #fff; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #777; outline-offset: 2px; }
+  .primary { background: #333; color: #fff; border-color: #333; }
+  .box { border: 1px solid #999; border-radius: 4px; padding: 20px; }
+  label { display: block; margin-bottom: 16px; }
+  label input, label select { display: block; width: 100%; margin-top: 4px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+  .row label { flex: 1; min-width: 140px; margin: 0; }
+  .modes { margin-bottom: 20px; }
+  .modes button[aria-pressed="true"] { background: #ddd; font-weight: 600; }
+  .clock { font-size: 48px; font-variant-numeric: tabular-nums; margin: 0 0 12px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stats b { display: block; font-size: 26px; }
+  .bar { height: 18px; background: #e4e4e4; }
+  .bar i { display: block; height: 100%; background: #777; }
+  .chart { display: grid; grid-template-columns: 80px 1fr 40px; gap: 12px; align-items: center; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #ccc; white-space: nowrap; }
+  td button { padding: 4px 8px; }
+  @media (max-width: 640px) {
+    body { display: block; }
+    nav { width: auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-right: 0; border-bottom: 1px solid #999; }
+    nav strong { width: 100%; margin: 0; }
+    nav button { width: auto; margin: 0; }
+    main { padding: 20px 16px 40px; }
+    .stats { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<nav aria-label="Pages">
+  <strong>Study tracker</strong>
+  <button data-page="log" aria-current="page">Log</button>
+  <button data-page="dashboard">Dashboard</button>
+  <button data-page="subjects">Subjects</button>
+</nav>
+
+<main>
+  <section id="log">
+    <h1>Log a session</h1>
+    <div class="box">
+      <label>Subject
+        <select><option>Maths</option><option>Biology</option><option>History</option></select>
+      </label>
+      <div class="modes" role="group" aria-label="How to log time">
+        <button data-mode="timer" aria-pressed="true">Use timer</button>
+        <button data-mode="manual" aria-pressed="false">Type minutes</button>
+      </div>
+      <label>Note (optional)<input placeholder="What did you work on?"></label>
+      <div id="timer">
+        <p class="clock">00:00:00</p>
+        <button class="primary" id="toggle">Start</button>
+      </div>
+      <div id="manual" hidden>
+        <div class="row">
+          <label>Date<input type="date" value="2026-12-29"></label>
+          <label>Minutes<input type="number" min="1" value="30"></label>
+          <button class="primary">Save session</button>
+        </div>
+      </div>
+    </div>
+    <h2>Recent sessions</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Date</th><th>Subject</th><th>Time</th><th>Note</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr><td>Today</td><td>Maths</td><td>50m</td><td>Practice questions</td><td><button>Edit</button> <button>Delete</button></td></tr>
+        <tr><td>Today</td><td>Biology</td><td>30m</td><td>Cell notes</td><td><button>Edit</button> <button>Delete</button></td></tr>
+        <tr><td>Yesterday</td><td>History</td><td>1h</td><td>Read chapter 4</td><td><button>Edit</button> <button>Delete</button></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="dashboard" hidden>
+    <h1>Dashboard</h1>
+    <div class="stats">
+      <div class="box">Today<b>1h 20m</b></div>
+      <div class="box">This week<b>6h / 10h</b></div>
+      <div class="box">Streak<b>4 days</b></div>
+    </div>
+    <h2>Weekly goal: 60%</h2>
+    <div class="bar"><i style="width:60%"></i></div>
+    <h2>Hours per subject this week</h2>
+    <div class="box chart">
+      <span>Maths</span><div class="bar"><i style="width:100%"></i></div><span>3h</span>
+      <span>Biology</span><div class="bar"><i style="width:66.7%"></i></div><span>2h</span>
+      <span>History</span><div class="bar"><i style="width:33.3%"></i></div><span>1h</span>
+    </div>
+  </section>
+
+  <section id="subjects" hidden>
+    <h1>Subjects</h1>
+    <div class="box row">
+      <label>Subject name<input placeholder="e.g. Chemistry"></label>
+      <label>Weekly goal (hours)<input type="number" min="0" value="2"></label>
+      <button class="primary">Add subject</button>
+    </div>
+    <h2>Active</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Subject</th><th>Weekly goal</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr><td>Maths</td><td>5h</td><td><button>Edit</button> <button>Archive</button></td></tr>
+        <tr><td>Biology</td><td>3h</td><td><button>Edit</button> <button>Archive</button></td></tr>
+        <tr><td>History</td><td>2h</td><td><button>Edit</button> <button>Archive</button></td></tr>
+      </tbody>
+    </table></div>
+    <h2>Archived</h2>
+    <div class="scroll"><table><tbody>
+      <tr><td>French</td><td><button>Restore</button></td></tr>
+    </tbody></table></div>
+  </section>
+</main>
+
+<script>
+  const pages = document.querySelectorAll('[data-page]');
+  pages.forEach(b => b.onclick = () => pages.forEach(p => {
+    const on = p === b;
+    document.getElementById(p.dataset.page).hidden = !on;
+    on ? p.setAttribute('aria-current', 'page') : p.removeAttribute('aria-current');
+  }));
+  const modes = document.querySelectorAll('[data-mode]');
+  modes.forEach(b => b.onclick = () => modes.forEach(m => {
+    document.getElementById(m.dataset.mode).hidden = m !== b;
+    m.setAttribute('aria-pressed', m === b);
+  }));
+  const toggle = document.getElementById('toggle');
+  toggle.onclick = () => toggle.textContent = toggle.textContent === 'Start' ? 'Stop and save' : 'Start';
+</script>
+</body>
+</html>
