@@ -14,6 +14,14 @@ Run these in PyCharm's terminal, from the project folder.
 
 It opens in your browser. Press Ctrl+C in the terminal to stop it.
 
+The app has no login. On a new computer, stop other devices on the network opening it by
+creating `.streamlit/config.toml` with:
+
+    [server]
+    address = "localhost"
+
+That file isn't in Git because the setting is wrong for online hosting.
+
 **Run the tests**
 
     .venv\Scripts\python -m pytest

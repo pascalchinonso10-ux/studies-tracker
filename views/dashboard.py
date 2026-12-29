@@ -1,9 +1,9 @@
 from contextlib import closing
-from datetime import date
 
 import pandas as pd
 import streamlit as st
 
+import localtime
 import stats
 import store
 
@@ -11,7 +11,7 @@ with closing(store.connect()) as conn:
     subjects = store.list_subjects(conn)
     sessions = store.list_sessions(conn)
 
-today = date.today()
+today = localtime.today()
 week = stats.week_sessions(sessions, today)
 done = sum(s.minutes for s in week)
 goal = stats.goal_minutes(subjects)

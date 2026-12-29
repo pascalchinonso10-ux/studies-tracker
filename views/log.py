@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 
 import streamlit as st
 
+import localtime
 import store
 from stats import format_minutes
 
@@ -12,16 +13,12 @@ LONG_TIMER_MINUTES = 12 * 60
 state = st.session_state
 
 
-def now() -> datetime:
-    return datetime.now().astimezone()
-
-
 # Button handlers run before the page redraws, so they open their own connection.
 
 def start() -> None:
     with closing(store.connect()) as conn:
         try:
-            store.start_timer(conn, state.subject, now(), state.note)
+            store.start_timer(conn, state.subject, localtime.now(), state.note)
         except ValueError as e:
             state.log_error = str(e)
 
@@ -29,7 +26,7 @@ def start() -> None:
 def stop() -> None:
     with closing(store.connect()) as conn:
         try:
-            minutes = store.stop_timer(conn, now())
+            minutes = store.stop_timer(conn, localtime.now())
         except ValueError as e:
             state.log_error = str(e)
             return
@@ -43,7 +40,7 @@ def stop() -> None:
 def refresh_day() -> None:
     """Default the date to today, and move it on if the page was left open past midnight.
     A date the user picked themselves is left alone."""
-    today = date.today()
+    today = localtime.today()
     if "day" not in state or (state.day == state.get("form_date") and state.day != today):
         state.day = today
     state.form_date = today
@@ -77,14 +74,14 @@ def delete(session_id: int) -> None:
 
 @st.fragment(run_every="1s")
 def clock(started_at: datetime) -> None:
-    seconds = max(0, int((now() - started_at).total_seconds()))
+    seconds = max(0, int((localtime.now() - started_at).total_seconds()))
     st.header(f"{seconds // 3600:02}:{seconds // 60 % 60:02}:{seconds % 60:02}", anchor=False)
 
 
 def day_label(day: date) -> str:
-    if day == date.today():
+    if day == localtime.today():
         return "Today"
-    if day == date.today() - timedelta(days=1):
+    if day == localtime.today() - timedelta(days=1):
         return "Yesterday"
     return f"{day.day} {day:%b %Y}"
 
@@ -99,7 +96,7 @@ def entry_form(subjects: list[store.Subject]) -> None:
         return
     refresh_day()
     left, right = st.columns(2)
-    left.date_input("Date", max_value="today", key="day")
+    left.date_input("Date", max_value=localtime.today(), key="day")
     right.number_input("Minutes", 1, DAY_MINUTES, 30, key="minutes")
     st.button("Save session", type="primary", key="save", on_click=save)
 
@@ -119,7 +116,7 @@ def edit_form(s: store.Session, subjects: list[store.Subject]) -> None:
         st.selectbox("Subject", names, index=list(names).index(s.subject_id),
                      format_func=names.get, key=f"edit_subject_{s.id}")
         left, right = st.columns(2)
-        left.date_input("Date", s.day, max_value=max(date.today(), s.day), key=f"edit_day_{s.id}")
+        left.date_input("Date", s.day, max_value=max(localtime.today(), s.day), key=f"edit_day_{s.id}")
         right.number_input("Minutes", 1, max(DAY_MINUTES, s.minutes), s.minutes,
                            key=f"edit_minutes_{s.id}")
         st.text_input("Note", s.note, key=f"edit_note_{s.id}")

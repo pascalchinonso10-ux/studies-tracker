@@ -1,7 +1,0 @@
-# This app has no login, so only this computer may open it.
-[server]
-address = "localhost"
-showEmailPrompt = false
-
-[browser]
-gatherUsageStats = false
