@@ -1,0 +1,6 @@
+# This app has no login, so only this computer may open it.
+[server]
+address = "localhost"
+
+[browser]
+gatherUsageStats = false
