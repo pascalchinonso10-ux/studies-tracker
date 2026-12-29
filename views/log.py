@@ -40,7 +40,17 @@ def stop() -> None:
         )
 
 
+def refresh_day() -> None:
+    """Default the date to today, and move it on if the page was left open past midnight.
+    A date the user picked themselves is left alone."""
+    today = date.today()
+    if "day" not in state or (state.day == state.get("form_date") and state.day != today):
+        state.day = today
+    state.form_date = today
+
+
 def save() -> None:
+    refresh_day()
     with closing(store.connect()) as conn:
         store.add_session(conn, state.subject, state.day, state.minutes, state.note)
     state.log_saved = f"Saved {format_minutes(state.minutes)}."
@@ -87,6 +97,7 @@ def entry_form(subjects: list[store.Subject]) -> None:
     if mode == TIMER:
         st.button("Start", type="primary", key="start", on_click=start)
         return
+    refresh_day()
     left, right = st.columns(2)
     left.date_input("Date", max_value="today", key="day")
     right.number_input("Minutes", 1, DAY_MINUTES, 30, key="minutes")

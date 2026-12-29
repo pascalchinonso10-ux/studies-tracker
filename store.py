@@ -3,6 +3,7 @@ message that is fit to show the user."""
 
 import os
 import sqlite3
+import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -66,15 +67,27 @@ def connect(path: str | Path | None = None) -> sqlite3.Connection:
     return conn
 
 
-def _clean_name(name: str) -> str:
-    name = name.strip()
+def _name_key(name: str) -> str:
+    return unicodedata.normalize("NFKC", name).casefold()
+
+
+def _clean_name(conn, name: str, subject_id: int | None = None) -> str:
+    """Tidy a name and check no other subject has it. SQLite's own NOCASE only knows A-Z."""
+    name = " ".join(name.split())
     if not name:
         raise ValueError("Enter a subject name.")
+    for other in list_subjects(conn, include_archived=True):
+        if other.id != subject_id and _name_key(other.name) == _name_key(name):
+            raise _duplicate(name)
     return name
 
 
+def _duplicate(name: str) -> ValueError:
+    return ValueError(f'You already have a subject called "{name}". Check Archived too.')
+
+
 def add_subject(conn, name: str, goal_hours: float) -> int:
-    name = _clean_name(name)
+    name = _clean_name(conn, name)
     try:
         with conn:
             return conn.execute(
@@ -85,7 +98,7 @@ def add_subject(conn, name: str, goal_hours: float) -> int:
 
 
 def update_subject(conn, subject_id: int, name: str, goal_hours: float) -> None:
-    name = _clean_name(name)
+    name = _clean_name(conn, name, subject_id)
     try:
         with conn:
             conn.execute(
@@ -98,7 +111,7 @@ def update_subject(conn, subject_id: int, name: str, goal_hours: float) -> None:
 
 def _subject_error(error: sqlite3.IntegrityError, name: str) -> ValueError:
     if "UNIQUE" in str(error):
-        return ValueError(f'You already have a subject called "{name}". Check Archived too.')
+        return _duplicate(name)
     return ValueError("The weekly goal can't be negative.")
 
 

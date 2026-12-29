@@ -24,6 +24,21 @@ def test_bad_subject_names_rejected(conn, name):
         add_subject(conn, name, 1)
 
 
+@pytest.mark.parametrize("first,second", [
+    ("École", "école"), ("École", "E\u0301cole"), ("Maths A", "maths  a"),
+])
+def test_lookalike_names_rejected(conn, first, second):
+    add_subject(conn, first, 5)
+    with pytest.raises(ValueError):
+        add_subject(conn, second, 1)
+
+
+def test_subject_can_change_its_own_capitals(conn):
+    sid = add_subject(conn, "maths", 5)
+    update_subject(conn, sid, "Maths", 5)
+    assert list_subjects(conn)[0].name == "Maths"
+
+
 def test_update_subject(conn):
     sid = add_subject(conn, "Maths", 5)
     update_subject(conn, sid, "Algebra", 2.5)

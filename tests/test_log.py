@@ -73,3 +73,22 @@ def test_edit_session_longer_than_a_day(conn, open_page, maths):
     at = open_page("log")
     click(at, f"edit_{x}")
     assert at.number_input(key=f"edit_minutes_{x}").value == 2000
+
+
+def test_page_left_open_overnight_saves_to_today(conn, open_page, maths):
+    yesterday = date.today() - timedelta(days=1)
+    at = open_page("log")
+    at.radio(key="mode").set_value("Type minutes").run()
+    at.date_input(key="day").set_value(yesterday)
+    at.session_state["form_date"] = yesterday  # the form was drawn yesterday
+    click(at, "save")
+    assert list_sessions(conn)[0].day == date.today()
+
+
+def test_chosen_past_date_is_kept(conn, open_page, maths):
+    yesterday = date.today() - timedelta(days=1)
+    at = open_page("log")
+    at.radio(key="mode").set_value("Type minutes").run()
+    at.date_input(key="day").set_value(yesterday).run()
+    click(at, "save")
+    assert list_sessions(conn)[0].day == yesterday
