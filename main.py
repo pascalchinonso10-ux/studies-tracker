@@ -1,16 +1,11 @@
-# This is a sample Python script.
+"""Study tracker. Start with: python -m streamlit run main.py"""
 
-# Press Shift+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
+import streamlit as st
 
+st.set_page_config(page_title="Study tracker")
 
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press Ctrl+F8 to toggle the breakpoint.
-
-
-# Press the green button in the gutter to run the script.
-if __name__ == '__main__':
-    print_hi('PyCharm')
-
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+st.navigation([
+    st.Page("views/log.py", title="Log", default=True),
+    st.Page("views/dashboard.py", title="Dashboard"),
+    st.Page("views/subjects.py", title="Subjects"),
+]).run()
