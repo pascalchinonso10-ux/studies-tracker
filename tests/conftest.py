@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+import account
 from store import connect
 
 VIEWS = Path(__file__).parent.parent / "views"
@@ -10,6 +11,7 @@ VIEWS = Path(__file__).parent.parent / "views"
 @pytest.fixture
 def conn(tmp_path, monkeypatch):
     monkeypatch.setenv("STUDY_DB", str(tmp_path / "test.db"))
+    monkeypatch.setattr(account, "mode", lambda: "local")
     connection = connect()
     yield connection
     connection.close()

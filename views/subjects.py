@@ -2,13 +2,14 @@ from contextlib import closing
 
 import streamlit as st
 
+import account
 import store
 
 state = st.session_state
 
 
 def add() -> None:
-    with closing(store.connect()) as conn:
+    with closing(account.connect()) as conn:
         try:
             store.add_subject(conn, state.new_name, state.new_goal)
         except ValueError as e:
@@ -22,7 +23,7 @@ def edit(subject_id: int | None) -> None:
 
 
 def save(i: int) -> None:
-    with closing(store.connect()) as conn:
+    with closing(account.connect()) as conn:
         try:
             store.update_subject(conn, i, state[f"name_{i}"], state[f"goal_{i}"])
         except ValueError as e:
@@ -32,7 +33,7 @@ def save(i: int) -> None:
 
 
 def set_archived(subject_id: int, archived: bool) -> None:
-    with closing(store.connect()) as conn:
+    with closing(account.connect()) as conn:
         store.set_archived(conn, subject_id, archived)
 
 
@@ -43,14 +44,14 @@ def goal_input(where, value: float, key: str) -> None:
 def edit_form(s: store.Subject) -> None:
     with st.container(border=True):
         left, right = st.columns(2)
-        left.text_input("Subject name", s.name, key=f"name_{s.id}")
+        left.text_input("Subject name", s.name, max_chars=max(store.NAME_MAX, len(s.name)), key=f"name_{s.id}")
         goal_input(right, s.goal_hours, f"goal_{s.id}")
         with st.container(horizontal=True):
             st.button("Save changes", type="primary", key=f"save_{s.id}", on_click=save, args=(s.id,))
             st.button("Cancel", key=f"cancel_{s.id}", on_click=edit, args=(None,))
 
 
-with closing(store.connect()) as conn:
+with closing(account.connect()) as conn:
     subjects = store.list_subjects(conn, include_archived=True)
 active = [s for s in subjects if not s.archived]
 archived = [s for s in subjects if s.archived]
@@ -60,7 +61,7 @@ if "subjects_error" in state:
     st.error(state.pop("subjects_error"))
 
 left, right = st.columns(2)
-left.text_input("Subject name", placeholder="e.g. Chemistry", key="new_name")
+left.text_input("Subject name", max_chars=store.NAME_MAX, placeholder="e.g. Chemistry", key="new_name")
 goal_input(right, 2.0, "new_goal")
 st.button("Add subject", type="primary", key="add", on_click=add)
 

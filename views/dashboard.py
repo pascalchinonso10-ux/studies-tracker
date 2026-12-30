@@ -3,11 +3,12 @@ from contextlib import closing
 import pandas as pd
 import streamlit as st
 
+import account
 import localtime
 import stats
 import store
 
-with closing(store.connect()) as conn:
+with closing(account.connect()) as conn:
     subjects = store.list_subjects(conn)
     sessions = store.list_sessions(conn)
 

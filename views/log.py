@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 
 import streamlit as st
 
+import account
 import localtime
 import store
 from stats import format_minutes
@@ -16,7 +17,7 @@ state = st.session_state
 # Button handlers run before the page redraws, so they open their own connection.
 
 def start() -> None:
-    with closing(store.connect()) as conn:
+    with closing(account.connect()) as conn:
         try:
             store.start_timer(conn, state.subject, localtime.now(), state.note)
         except ValueError as e:
@@ -24,7 +25,7 @@ def start() -> None:
 
 
 def stop() -> None:
-    with closing(store.connect()) as conn:
+    with closing(account.connect()) as conn:
         try:
             minutes = store.stop_timer(conn, localtime.now())
         except ValueError as e:
@@ -48,8 +49,12 @@ def refresh_day() -> None:
 
 def save() -> None:
     refresh_day()
-    with closing(store.connect()) as conn:
-        store.add_session(conn, state.subject, state.day, state.minutes, state.note)
+    with closing(account.connect()) as conn:
+        try:
+            store.add_session(conn, state.subject, state.day, state.minutes, state.note)
+        except ValueError as e:
+            state.log_error = str(e)
+            return
     state.log_saved = f"Saved {format_minutes(state.minutes)}."
     state.note = ""
 
@@ -59,16 +64,19 @@ def edit(session_id: int | None) -> None:
 
 
 def save_edit(i: int) -> None:
-    with closing(store.connect()) as conn:
-        store.update_session(
-            conn, i, state[f"edit_subject_{i}"], state[f"edit_day_{i}"],
-            state[f"edit_minutes_{i}"], state[f"edit_note_{i}"],
-        )
+    with closing(account.connect()) as conn:
+        try:
+            store.update_session(
+                conn, i, state[f"edit_subject_{i}"], state[f"edit_day_{i}"],
+                state[f"edit_minutes_{i}"], state[f"edit_note_{i}"],
+            )
+        except ValueError as e:
+            state.log_error = str(e)
     edit(None)
 
 
 def delete(session_id: int) -> None:
-    with closing(store.connect()) as conn:
+    with closing(account.connect()) as conn:
         store.delete_session(conn, session_id)
 
 
@@ -90,7 +98,8 @@ def entry_form(subjects: list[store.Subject]) -> None:
     names = {s.id: s.name for s in subjects}
     st.selectbox("Subject", names, format_func=names.get, key="subject")
     mode = st.radio("How to log time", [TIMER, MANUAL], horizontal=True, key="mode")
-    st.text_input("Note (optional)", placeholder="What did you work on?", key="note")
+    st.text_input("Note (optional)", max_chars=store.NOTE_MAX,
+                  placeholder="What did you work on?", key="note")
     if mode == TIMER:
         st.button("Start", type="primary", key="start", on_click=start)
         return
@@ -119,7 +128,8 @@ def edit_form(s: store.Session, subjects: list[store.Subject]) -> None:
         left.date_input("Date", s.day, max_value=max(localtime.today(), s.day), key=f"edit_day_{s.id}")
         right.number_input("Minutes", 1, max(DAY_MINUTES, s.minutes), s.minutes,
                            key=f"edit_minutes_{s.id}")
-        st.text_input("Note", s.note, key=f"edit_note_{s.id}")
+        st.text_input("Note", s.note, max_chars=max(store.NOTE_MAX, len(s.note)),
+                      key=f"edit_note_{s.id}")
         with st.container(horizontal=True):
             st.button("Save changes", type="primary", key=f"edit_save_{s.id}",
                       on_click=save_edit, args=(s.id,))
@@ -134,7 +144,7 @@ def session_row(s: store.Session) -> None:
     cols[5].button("Delete", key=f"delete_{s.id}", on_click=delete, args=(s.id,))
 
 
-with closing(store.connect()) as conn:
+with closing(account.connect()) as conn:
     subjects = store.list_subjects(conn, include_archived=True)
     sessions = store.list_sessions(conn)[:20]
     timer = store.get_timer(conn)
