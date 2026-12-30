@@ -113,14 +113,15 @@ def connect(user: str = LOCAL_USER, url: str | None = None) -> Db:
 
 
 @lru_cache
-def _postgres(url: str) -> sa.Engine:
+def _postgres(url: str, schema: str = PG_SCHEMA) -> sa.Engine:
     engine = sa.create_engine(
         sa.make_url(url).set(drivername="postgresql+psycopg"),
         pool_size=3, max_overflow=5, pool_pre_ping=True, hide_parameters=True,
         connect_args={"connect_timeout": 10},
+        execution_options={"schema_translate_map": {PG_SCHEMA: schema}},
     )
     with engine.begin() as c:
-        c.execute(sa.schema.CreateSchema(PG_SCHEMA, if_not_exists=True))
+        c.execute(sa.schema.CreateSchema(schema, if_not_exists=True))
         _meta.create_all(c)
     return engine
 
